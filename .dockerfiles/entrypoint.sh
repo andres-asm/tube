@@ -9,4 +9,4 @@ printf "Configuring tube ..."
 export DATA
 
 printf "Switching UID=%s and GID=%s\n" "${PUID}" "${PGID}"
-exec su-exec tube:ytube "$@"
+exec su-exec tube:tube "$@"
