@@ -48,7 +48,7 @@ RUN make server VERSION=$VERSION COMMIT=$COMMIT BUILD=$BUILD
 # Runtime
 FROM alpine:latest
 
-RUN apk --no-cache -U add su-exec shadow ca-certificates tzdata ffmpeg
+RUN apk --no-cache -U add su-exec ca-certificates tzdata ffmpeg
 
 ENV PUID=1000
 ENV PGID=1000
