@@ -4,7 +4,7 @@ version: "3.8"
 services:
   tube:
     image: prologic/tube
-    command: -c /config.json
+    command: tube -c /config.json
     configs:
       - source: config_json
         target: /config.json
