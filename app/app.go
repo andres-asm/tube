@@ -99,7 +99,12 @@ func NewApp(cfg *Config) (*App, error) {
 	a.Templates.Add("import", importTemplate)
 
 	// Setup Router
-	authPassword := os.Getenv("auth_password")
+	// Accept AUTH_PASSWORD (standard uppercase convention) with a fallback to
+	// the legacy lowercase auth_password for backwards compatibility.
+	authPassword := os.Getenv("AUTH_PASSWORD")
+	if authPassword == "" {
+		authPassword = os.Getenv("auth_password")
+	}
 	isSandstorm := os.Getenv("SANDSTORM")
 
 	r := mux.NewRouter().StrictSlash(true)

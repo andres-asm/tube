@@ -39,12 +39,37 @@ Open http://127.0.0.1:8000/ in your Browser!
 
 ```#!sh
 $ docker pull prologic/tube
-$ docker run -p 8000:8000 -v /path/to/data:/data
+$ docker run -p 8000:8000 -v /path/to/data:/data prologic/tube
 ```
 
 Open http://DOCKER_MACHINE_IP:8000/ in your Browser!
 
 Where `DOCKER_MACHINE_IP` is the IP Address of your Docker Node.
+
+To require a password for uploads when running via Docker, pass `AUTH_PASSWORD`
+as an environment variable:
+
+```#!sh
+$ docker run -p 8000:8000 -v /path/to/data:/data -e AUTH_PASSWORD=yourpassword prologic/tube
+```
+
+Or with `docker-compose`, put everything in a **single** `environment:` block
+(duplicate keys in YAML are silently dropped by most parsers):
+
+```yaml
+tube:
+  container_name: tube
+  image: prologic/tube
+  volumes:
+    - ./data:/data
+  ports:
+    - "8000:8000"
+  restart: unless-stopped
+  environment:
+    AUTH_PASSWORD: yourpassword
+    BASE_URL: https://tube.example.com
+    TZ: Australia/Brisbane
+```
 
 ### Building From Source
 
@@ -231,8 +256,16 @@ you can require this password to be provided when you access `/upload`.
 The username will always be `uploader`.
 
 ```#!sh
-$ auth_password=upload123 tube -c config.json
+$ AUTH_PASSWORD=upload123 tube -c config.json
 ```
+
+The lowercase form `auth_password` is also accepted for backwards compatibility,
+but `AUTH_PASSWORD` is recommended — especially in Docker, where lowercase
+variable names are non-standard and easy to overlook.
+
+> **Note:** this option cannot be set in `config.json`. It must be supplied as
+> an environment variable. See the [Docker section](#published-docker-images)
+> above for an example `docker-compose.yml`.
 
 ### Feed (RSS) Configuration
 
