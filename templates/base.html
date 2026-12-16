@@ -6,7 +6,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="shortcut icon" type="image/x-icon" href="/static/favicon.ico">
+    <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+    <link rel="alternate icon" type="image/x-icon" href="/static/favicon.ico">
+    <link rel="preload" href="/static/fredoka-600.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/static/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" type="text/css" href="/static/theme.css">
     <link rel="stylesheet" type="text/css" href="/static/upload.css">
     <link rel="stylesheet" type="text/css" href="/static/import.css">
@@ -32,7 +35,7 @@
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" content="{{$playing.Title}}"/>
     <meta name="twitter:image" content="{{$base}}/t/{{ $playing.ID }}"/>
-    <meta name="theme-color" content="#ae81ff"/>
+    <meta name="theme-color" content="#2A4068"/>
     {{end}}
 
     {{ template "stylesheets" . }}
@@ -40,17 +43,29 @@
     <title>{{if $playing.ID}}{{$playing.Title}} · {{end}}Tube</title>
   </head>
 <body>
-  <nav>
-    <a href="/">Tube</a>
-    <a class="centered" style="text-indent: 0;" href="/upload">Upload</a>
-  </nav>
-  <main>
+  <header class="sites-bar">
+    <div class="wrap sites-bar-row">
+      <a class="sites-brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#1A2840"/><rect x="10" y="16" width="44" height="32" rx="4" fill="#E0E6F0"/><path d="M27 23 L41 32 L27 41 Z" fill="#FFC93C" stroke="#1A2840" stroke-width="2" stroke-linejoin="round"/></svg> tube</a>
+      <nav class="sites-nav" aria-label="tube">
+        <a href="/" data-path="/v/">Watch</a>
+        <a href="/upload" data-path="/upload">Upload</a>
+        <a href="/import" data-path="/import">Import</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
     {{template "content" .}}
   </main>
-  <footer>
-    <p><a href="https://git.mills.io/prologic/tube">Tube</a> is CopyRight © 2020 <a href="https://git.mills.io/prologic">James Mills / prologic</a>. All Rights Reserved.</p>
-    {{if .Config.Copyright.Content}}<p>{{ $config.Copyright.Content }}</p>{{end}}
+  <footer class="sites-foot">
+    <div class="wrap">
+      <p>Powered by <a href="https://git.mills.io/prologic/tube">Tube</a>{{if .Config.Copyright.Content}} · {{ $config.Copyright.Content }}{{end}}</p>
+    </div>
   </footer>
+  <script>
+    for (const a of document.querySelectorAll('.sites-nav a')) {
+      if (location.pathname.startsWith(a.dataset.path)) a.setAttribute('aria-current', 'page')
+    }
+  </script>
 </body>
 {{ template "scripts" . }}
 </html>

@@ -10,6 +10,8 @@ import (
 //go:embed *.ico
 //go:embed *.js
 //go:embed *.css
+//go:embed *.woff2
+//go:embed *.svg
 var files embed.FS
 
 // MustGetFile returns the contents of a file from static as bytes.

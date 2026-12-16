@@ -1,44 +1,44 @@
 {{define "content"}}
-  <div style="text-align: center;">
+<div class="form-page">
+  <h1>Upload a video</h1>
+  <form id="upload-form" class="upload-form" enctype="multipart/form-data" method="POST" action="/upload">
     <label class="upload-container" onclick="labelClicked(event)">
-      <div class="upload-wrapper">
-        <form id="upload-form" class="upload-form" enctype="multipart/form-data" method="POST" action="/upload">
-          <input id="video-input" type="file" accept="video/*" onchange="fileSelected()" style="display: none;"/>
-          <div class="upload-box">
-            <img width="100" src="/static/upload-icon.png"/>
-            <span>Click to browse or drop file here</span>
-          </div>
-          <div class="upload-details">
-            <select id="target-library-path" name="target-library-path">
-{{range $index, $item :=.Config.Library}}
-              <option value="{{$item.Path}}"{{if eq $index 0}} selected{{end}}>/{{$item.Prefix}}</option>
-{{end}}
-            </select>
-            <input id="video-title" type="text" placeholder="Optional title" />
-            <textarea id="video-description" rows="2" placeholder="Optional description"></textarea>
-            <div id="upload-file" class="upload-file">
-              <span id="upload-filename"></span>
-              <img width="20" src="/static/close-icon.png" onclick="removeFile(event)"/>
-            </div>
-            <span id="upload-message" class="upload-message">No file selected</span>
-            <div id="upload-button-wrapper" class="upload-button-wrapper">
-              <button id="upload-button" class="upload-button" onclick="startUploading()" type="button">
-                <span id="upload-stopped">Upload</span>
-                <span id="upload-started" class="loader" style="display: none;"></span>
-              </button>
-            </div>
-            <div id="upload-progress-container" class="upload-progress-container">
-              <div id="upload-progress" class="upload-progress">
-                <span id="upload-progress-label" class="upload-progress-label"></span>
-              </div>
-              <div style="flex-grow: 1;"></div>
-            </div>
-          </div>
-        </form>
+      <input id="video-input" type="file" accept="video/*" onchange="fileSelected()" hidden/>
+      <div class="upload-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
+        <span>Click to choose a video, or drop one here</span>
       </div>
     </label>
-    <p><a href="/import">Importing a video? Click here</a></p>
-  </div>
+    <div class="upload-details">
+      <div id="upload-file" class="upload-file">
+        <span id="upload-filename"></span>
+        <button type="button" onclick="removeFile(event)" aria-label="Remove file">×</button>
+      </div>
+      {{if gt (len .Config.Library) 1}}<p class="label">Library</p>{{end}}
+      <select id="target-library-path" name="target-library-path"{{if le (len .Config.Library) 1}} hidden{{end}}>
+{{range $index, $item :=.Config.Library}}
+        <option value="{{$item.Path}}"{{if eq $index 0}} selected{{end}}>/{{$item.Prefix}}</option>
+{{end}}
+      </select>
+      <input id="video-title" type="text" placeholder="Title (optional)" />
+      <textarea id="video-description" rows="3" placeholder="Description (optional)"></textarea>
+      <p id="upload-message" class="form-message">No file selected</p>
+      <div id="upload-button-wrapper" class="upload-button-wrapper">
+        <button id="upload-button" class="btn" onclick="startUploading()" type="button">
+          <span id="upload-stopped">Upload</span>
+          <span id="upload-started" class="loader" style="display: none;"></span>
+        </button>
+      </div>
+      <div id="upload-progress-container" class="upload-progress-container progress-track">
+        <div id="upload-progress" class="progress-bar">
+          <span id="upload-progress-label"></span>
+        </div>
+        <div style="flex-grow: 1;"></div>
+      </div>
+    </div>
+  </form>
+  <p class="hint">Importing from a link instead? <a href="/import">Import a video</a>.</p>
+</div>
 {{end}}
 {{define "scripts"}}
   <script>window['MAX_UPLOAD_SIZE'] = '{{.Config.Server.MaxUploadSize}}';</script>
