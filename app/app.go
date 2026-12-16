@@ -272,7 +272,6 @@ func (a *App) uploadHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		defer os.Remove(uf.Name())
 
 		_, err = io.Copy(uf, file)
 		if err != nil {
@@ -335,100 +334,110 @@ func (a *App) uploadHandler(w http.ResponseWriter, r *http.Request) {
 			log.Warn("Using filename '" + vf + "' instead.")
 		}
 
-		thumbFn1 := fmt.Sprintf("%s.jpg", strings.TrimSuffix(tf.Name(), filepath.Ext(tf.Name())))
-		thumbFn2 := fmt.Sprintf("%s.jpg", strings.TrimSuffix(vf, filepath.Ext(vf)))
+		// Transcoding can take far longer than a reverse proxy waits for a
+		// response (504 Gateway Timeout), so reply now and finish in the background.
+		uf.Close()
+		tf.Close()
+		go a.processUpload(uf.Name(), tf.Name(), vf, title, description)
 
-		// TODO: Use a proper Job Queue and make this async
+		fmt.Fprintf(w, "Video uploaded! It will appear in the library once processing finishes.")
+	} else {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+	}
+}
+
+// processUpload transcodes an uploaded file into the library and makes its
+// thumbnail and any lower quality sizes. It runs after the upload has been answered.
+func (a *App) processUpload(ufName, tfName, vf, title, description string) {
+	defer os.Remove(ufName)
+	defer os.Remove(tfName)
+	log.WithField("vf", filepath.Base(vf)).Info("processing upload")
+
+	thumbFn1 := fmt.Sprintf("%s.jpg", strings.TrimSuffix(tfName, filepath.Ext(tfName)))
+	thumbFn2 := fmt.Sprintf("%s.jpg", strings.TrimSuffix(vf, filepath.Ext(vf)))
+
+	// TODO: Use a proper Job Queue and make this async
+	if err := utils.RunCmd(
+		a.Config.Transcoder.Timeout,
+		"ffmpeg",
+		"-y",
+		"-i", ufName,
+		"-vcodec", "h264",
+		"-acodec", "aac",
+		"-strict", "-2",
+		"-loglevel", "quiet",
+		"-metadata", fmt.Sprintf("title=%s", title),
+		"-metadata", fmt.Sprintf("comment=%s", description),
+		tfName,
+	); err != nil {
+		err := fmt.Errorf("error transcoding video: %w", err)
+		log.Error(err)
+		return
+	}
+
+	if err := utils.RunCmd(
+		a.Config.Thumbnailer.Timeout,
+		"ffmpeg",
+		"-i", ufName,
+		"-y",
+		"-vf", "thumbnail",
+		"-t", fmt.Sprint(a.Config.Thumbnailer.PositionFromStart),
+		"-vframes", "1",
+		"-strict", "-2",
+		"-loglevel", "quiet",
+		thumbFn1,
+	); err != nil {
+		err := fmt.Errorf("error generating thumbnail: %w", err)
+		log.Error(err)
+		return
+	}
+
+	if err := os.Rename(thumbFn1, thumbFn2); err != nil {
+		err := fmt.Errorf("error renaming generated thumbnail: %w", err)
+		log.Error(err)
+		return
+	}
+
+	if err := os.Rename(tfName, vf); err != nil {
+		err := fmt.Errorf("error renaming transcoded video: %w", err)
+		log.Error(err)
+		return
+	}
+
+	// TODO: Make this a background job
+	// Resize for lower quality options
+	for size, suffix := range a.Config.Transcoder.Sizes {
+		log.
+			WithField("size", size).
+			WithField("vf", filepath.Base(vf)).
+			Info("resizing video for lower quality playback")
+		sf := fmt.Sprintf(
+			"%s#%s.mp4",
+			strings.TrimSuffix(vf, filepath.Ext(vf)),
+			suffix,
+		)
+
 		if err := utils.RunCmd(
 			a.Config.Transcoder.Timeout,
 			"ffmpeg",
 			"-y",
-			"-i", uf.Name(),
-			"-vcodec", "h264",
-			"-acodec", "aac",
+			"-i", vf,
+			"-s", size,
+			"-c:v", "libx264",
+			"-c:a", "aac",
+			"-crf", "18",
 			"-strict", "-2",
 			"-loglevel", "quiet",
 			"-metadata", fmt.Sprintf("title=%s", title),
 			"-metadata", fmt.Sprintf("comment=%s", description),
-			tf.Name(),
+			sf,
 		); err != nil {
 			err := fmt.Errorf("error transcoding video: %w", err)
 			log.Error(err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-
-		if err := utils.RunCmd(
-			a.Config.Thumbnailer.Timeout,
-			"ffmpeg",
-			"-i", uf.Name(),
-			"-y",
-			"-vf", "thumbnail",
-			"-t", fmt.Sprint(a.Config.Thumbnailer.PositionFromStart),
-			"-vframes", "1",
-			"-strict", "-2",
-			"-loglevel", "quiet",
-			thumbFn1,
-		); err != nil {
-			err := fmt.Errorf("error generating thumbnail: %w", err)
-			log.Error(err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		if err := os.Rename(thumbFn1, thumbFn2); err != nil {
-			err := fmt.Errorf("error renaming generated thumbnail: %w", err)
-			log.Error(err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		if err := os.Rename(tf.Name(), vf); err != nil {
-			err := fmt.Errorf("error renaming transcoded video: %w", err)
-			log.Error(err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		// TODO: Make this a background job
-		// Resize for lower quality options
-		for size, suffix := range a.Config.Transcoder.Sizes {
-			log.
-				WithField("size", size).
-				WithField("vf", filepath.Base(vf)).
-				Info("resizing video for lower quality playback")
-			sf := fmt.Sprintf(
-				"%s#%s.mp4",
-				strings.TrimSuffix(vf, filepath.Ext(vf)),
-				suffix,
-			)
-
-			if err := utils.RunCmd(
-				a.Config.Transcoder.Timeout,
-				"ffmpeg",
-				"-y",
-				"-i", vf,
-				"-s", size,
-				"-c:v", "libx264",
-				"-c:a", "aac",
-				"-crf", "18",
-				"-strict", "-2",
-				"-loglevel", "quiet",
-				"-metadata", fmt.Sprintf("title=%s", title),
-				"-metadata", fmt.Sprintf("comment=%s", description),
-				sf,
-			); err != nil {
-				err := fmt.Errorf("error transcoding video: %w", err)
-				log.Error(err)
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-		}
-
-		fmt.Fprintf(w, "Video successfully uploaded!")
-	} else {
-		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 	}
+	log.WithField("vf", filepath.Base(vf)).Info("upload processed")
 }
 
 // HTTP handler for /import

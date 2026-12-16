@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>tube</Name>
+  <Repository>ghcr.io/andres-asm/tube:latest</Repository>
+  <Registry>https://github.com/andres-asm/tube/pkgs/container/tube</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://git.mills.io/prologic/tube</Support>
+  <Project>https://git.mills.io/prologic/tube</Project>
+  <Overview>Tube: a small self-hosted video sharing site. Drop videos into the videos folder or upload them in the browser.</Overview>
+  <Category>MediaServer:Video</Category>
+  <WebUI>http://[IP]:[PORT:8000]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/andres-asm/tube/master/static/defaulticon.jpg</Icon>
+  <PostArgs>tube -c /config.json</PostArgs>
+  <Config Name="Web UI port" Target="8000" Default="8000" Mode="tcp" Description="HTTP port" Type="Port" Display="always" Required="true" Mask="false">8000</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/tube" Mode="rw" Description="Database, uploads and thumbnails" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tube</Config>
+  <Config Name="Videos" Target="/data/videos" Default="/mnt/user/videos/captures" Mode="rw" Description="Folder of videos to serve" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/videos/captures</Config>
+  <Config Name="Upload password" Target="AUTH_PASSWORD" Default="" Mode="" Description="Password for the upload page (user: admin). Leave empty to disable uploads auth." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Unraid nobody user" Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Unraid users group" Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+</Container>

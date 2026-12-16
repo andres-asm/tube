@@ -10,13 +10,13 @@
         "port": 8000,
         "store_path": "/data/tube.db",
         "upload_path": "/data/uploads",
-        "max_upload_size": 104857600
+        "max_upload_size": 21474836480
     },
     "thumbnailer": {
         "timeout": 60
     },
     "transcoder": {
-        "timeout": 300,
+        "timeout": 0,
         "sizes": null
     },
     "feed": {
@@ -31,6 +31,6 @@
         "copyright": "Copyright Text"
     },
     "copyright": {
-        "content": "All Content herein Public Domain and User Contributed."
+        "content": ""
     }
 }
