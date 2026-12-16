@@ -12,20 +12,32 @@
     <link rel="stylesheet" type="text/css" href="/static/import.css">
 
     {{if $playing.ID}}
-    <meta property="og:title" content="{{$playing.Title}}"/>
-    <meta property="og:type" content="video.other"/>
-    <meta property="og:image" content="/t/{{ $playing.ID}}"/>
-    <meta property="og:video" content="/v/{{ $playing.ID }}.mp4">
-    <meta property="og:video:url" content="/v/{{ $playing.ID }}.mp4">
-    <meta property="og:video:secure_url" content="/v/{{ $playing.ID }}.mp4">
-    <meta property="og:description" content="{{$playing.Description}}"/>
+    {{ $base := $.BaseURL }}
     <meta property="og:site_name" content="Tube"/>
-    <meta property="og:url" content="/v/{{ $playing.ID }}"/>
+    <meta property="og:type" content="video.other"/>
+    <meta property="og:title" content="{{$playing.Title}}"/>
+    {{if $playing.Description}}<meta property="og:description" content="{{$playing.Description}}"/>
+    <meta name="description" content="{{$playing.Description}}"/>{{end}}
+    <meta property="og:url" content="{{$base}}/v/{{ $playing.ID }}"/>
+    <meta property="og:image" content="{{$base}}/t/{{ $playing.ID }}"/>
+    <meta property="og:image:secure_url" content="{{$base}}/t/{{ $playing.ID }}"/>
+    <meta property="og:image:type" content="image/jpeg"/>
+    <meta property="og:image:alt" content="{{$playing.Title}}"/>
+    <meta property="og:video" content="{{$base}}/v/{{ $playing.ID }}.mp4"/>
+    <meta property="og:video:url" content="{{$base}}/v/{{ $playing.ID }}.mp4"/>
+    <meta property="og:video:secure_url" content="{{$base}}/v/{{ $playing.ID }}.mp4"/>
+    <meta property="og:video:type" content="video/mp4"/>
+    <meta property="og:video:width" content="1280"/>
+    <meta property="og:video:height" content="720"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:title" content="{{$playing.Title}}"/>
+    <meta name="twitter:image" content="{{$base}}/t/{{ $playing.ID }}"/>
+    <meta name="theme-color" content="#ae81ff"/>
     {{end}}
 
     {{ template "stylesheets" . }}
     {{ template "css" . }}
-    <title>Tube</title>
+    <title>{{if $playing.ID}}{{$playing.Title}} · {{end}}Tube</title>
   </head>
 <body>
   <nav>

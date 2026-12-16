@@ -713,14 +713,37 @@ func (a *App) pageHandler(w http.ResponseWriter, r *http.Request) {
 		Config   *Config
 		Playing  *media.Video
 		Playlist media.Playlist
+		BaseURL  string
 	}{
 		Sort:     sort,
 		Quality:  quality,
 		Config:   a.Config,
 		Playing:  playing,
 		Playlist: playlist,
+		BaseURL:  a.baseURL(r),
 	}
 	a.render("index", w, ctx)
+}
+
+// baseURL is the address people reach the site at, for the absolute links that
+// link previews (Discord, WhatsApp, Slack...) need. It is the feed's external_url
+// when set, otherwise the request's host and scheme as a reverse proxy passes them.
+func (a *App) baseURL(r *http.Request) string {
+	if u := a.Config.Feed.ExternalURL; u != "" && u != "http://localhost:8000" {
+		return strings.TrimSuffix(u, "/")
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	if p := r.Header.Get("X-Forwarded-Proto"); p != "" {
+		scheme = strings.TrimSpace(strings.Split(p, ",")[0])
+	}
+	host := r.Host
+	if h := r.Header.Get("X-Forwarded-Host"); h != "" {
+		host = strings.TrimSpace(strings.Split(h, ",")[0])
+	}
+	return scheme + "://" + host
 }
 
 // HTTP handler for /v/id.mp4
