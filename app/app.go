@@ -114,7 +114,12 @@ func NewApp(cfg *Config) (*App, error) {
 	} else {
 		r.HandleFunc("/upload", middleware.OptionallyRequireAdminAuth(a.uploadHandler, authPassword)).Methods("GET", "OPTIONS", "POST")
 	}
-	r.HandleFunc("/import", a.importHandler).Methods("GET", "OPTIONS", "POST")
+	// Import makes the server fetch videos from anywhere: same password as upload.
+	if isSandstorm == "1" {
+		r.HandleFunc("/import", middleware.RequireSandstormPermission(a.importHandler, "upload")).Methods("GET", "OPTIONS", "POST")
+	} else {
+		r.HandleFunc("/import", middleware.OptionallyRequireAdminAuth(a.importHandler, authPassword)).Methods("GET", "OPTIONS", "POST")
+	}
 	r.HandleFunc("/v/{id}.mp4", a.videoHandler).Methods("GET")
 	r.HandleFunc("/v/{prefix}/{id}.mp4", a.videoHandler).Methods("GET")
 	r.HandleFunc("/t/{id}", a.thumbHandler).Methods("GET")
